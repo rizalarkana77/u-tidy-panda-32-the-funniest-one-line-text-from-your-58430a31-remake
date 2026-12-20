@@ -1,64 +1,65 @@
 #!/usr/bin/env python3
-"""One text from an alarm clock that has been snoozed five times.
+"""The fifth-snooze text: a traffic alibi for a willing hostage.
 
-The clock covers for the sleeper with a traffic alibi, then names
-the real captor in the bed — and who invited the captivity. The
-final clause is the twist: this hostage asked for it, five times,
-nine minutes apart, and would clearly ask a sixth.
+An alarm clock that has been snoozed five times stops pleading.
+It offers the boss a traffic story, then tells the sleeper the
+truth about the pillow — the captor was invited, repeatedly.
 """
 
 import os
 import sys
+from pathlib import Path
 
-SNOOZE_COUNT = 5
-CHARACTER_CEILING = 139
-CLOCK_TEXT = (
+ALIBI = (
     "Snooze five. I'll tell your boss you're stuck in traffic, "
     "but we both know the pillow took you hostage and you asked it to."
 )
+LIMIT = 139
+FORBIDDEN = ("\n", "\r", "\t")
 
 
-def audit(text):
-    """Refuse anything the one-line gate would refuse."""
-    if not 1 <= len(text) <= CHARACTER_CEILING:
-        raise SystemExit(f"length {len(text)} outside 1..{CHARACTER_CEILING}")
-    if text.strip() != text:
-        raise SystemExit("edge whitespace wastes the only line")
-    if any(mark in text for mark in ("\n", "\r", "\t")):
-        raise SystemExit("one line means one line")
-    return text.encode("utf-8")
+def vet(line):
+    """Check the line against every rule the gate enforces."""
+    problems = []
+    if len(line) == 0:
+        problems.append("empty line")
+    if len(line) > LIMIT:
+        problems.append(f"{len(line)} chars over the {LIMIT} ceiling")
+    if line != line.strip():
+        problems.append("padding at an edge")
+    for mark in FORBIDDEN:
+        if mark in line:
+            problems.append(f"forbidden character {mark!r}")
+    if problems:
+        raise SystemExit("refusing to send: " + "; ".join(problems))
+    return line.encode("utf-8")
 
 
-def choose_folder():
-    """Prefer the sandbox output folder, then a local one."""
-    candidates = []
-    env_folder = os.environ.get("MAKEFUN_OUTPUT_DIR")
-    if env_folder:
-        candidates.append(env_folder)
-    candidates.append("/output")
-    candidates.append(os.path.join(os.getcwd(), "output"))
-    for folder in candidates:
+def landing_spots():
+    """Yield output folders in the order they should be tried."""
+    override = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if override:
+        yield Path(override)
+    yield Path("/output")
+    yield Path.cwd() / "output"
+
+
+def deliver(payload):
+    """Write the payload to the first folder that accepts it."""
+    for folder in landing_spots():
         try:
-            os.makedirs(folder, exist_ok=True)
-            probe = os.path.join(folder, ".probe")
-            with open(probe, "wb") as handle:
-                handle.write(b"ok")
-            os.remove(probe)
-            return folder
+            folder.mkdir(parents=True, exist_ok=True)
+            target = folder / "entry.txt"
+            target.write_bytes(payload)
+            return target
         except OSError:
             continue
-    raise SystemExit("no writable folder for the entry")
+    raise SystemExit("every landing spot refused the entry")
 
 
 def main():
-    payload = audit(CLOCK_TEXT)
-    destination = os.path.join(choose_folder(), "entry.txt")
-    with open(destination, "wb") as handle:
-        handle.write(payload)
-    print(
-        f"snooze {SNOOZE_COUNT} logged, traffic alibi ready, "
-        f"hostage willing: {len(CLOCK_TEXT)} chars -> {destination}"
-    )
+    target = deliver(vet(ALIBI))
+    print(f"alibi sent, hostage willing: {len(ALIBI)} chars -> {target}")
     return 0
 
 
