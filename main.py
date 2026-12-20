@@ -3,7 +3,8 @@
 
 The clock covers for the sleeper with a traffic alibi, then names
 the real captor in the bed — and who invited the captivity. The
-final clause is the twist: this hostage asked for it, five times.
+final clause is the twist: this hostage asked for it, five times,
+nine minutes apart, and would clearly ask a sixth.
 """
 
 import os
@@ -23,7 +24,7 @@ def audit(text):
         raise SystemExit(f"length {len(text)} outside 1..{CHARACTER_CEILING}")
     if text.strip() != text:
         raise SystemExit("edge whitespace wastes the only line")
-    if "\n" in text or "\r" in text or "\t" in text:
+    if any(mark in text for mark in ("\n", "\r", "\t")):
         raise SystemExit("one line means one line")
     return text.encode("utf-8")
 
