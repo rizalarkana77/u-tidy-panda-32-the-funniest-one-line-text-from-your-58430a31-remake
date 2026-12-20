@@ -55,8 +55,8 @@ def main():
     with open(destination, "wb") as handle:
         handle.write(payload)
     print(
-        f"snooze {SNOOZE_COUNT} logged, alibi ready: "
-        f"{len(CLOCK_TEXT)} chars -> {destination}"
+        f"snooze {SNOOZE_COUNT} logged, traffic alibi ready, "
+        f"hostage willing: {len(CLOCK_TEXT)} chars -> {destination}"
     )
     return 0
 
